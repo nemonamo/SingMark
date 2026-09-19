@@ -1,0 +1,22 @@
+__pycache__/
+*.pyc
+.test-artifacts/
+.venv/
+.local/
+# Personal practice sheets and downloaded/separated audio are never published.
+/*.json
+*.mp3
+*.wav
+*.m4a
+*.flac
+*.ogg
+*.opus
+*.webm
+*.mp4
+*.aac
+*.wma
+.env
+.env.*
+!.env.example
+dist/
+build/
