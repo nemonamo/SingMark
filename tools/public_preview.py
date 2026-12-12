@@ -35,22 +35,29 @@ current.marks = [VocalMark("pronunciation",0,0,"breath"), VocalMark("pronunciati
 window.select_segment(current.id)
 window.duration = window.timeline.duration = 180000
 window.timeline.position = current.start
-window.timeline.peaks = [(.15+.65*abs(math.sin(i*.071)))*(.3+.7*abs(math.sin(i*1.9))) if i%230>25 else .01 for i in range(1600)]
+window.timeline.peaks = [(.18+.65*abs(math.sin(i*.028))**.6)*(.42+.5*abs(math.sin(i*.19))+.08*math.cos(i*2)) if i%230>25 and i%399>26 else .025 for i in range(1600)]
 window.duration_label.setText("3:00.00")
 window.current_label.setText("0:21.00")
 window.song_name.setText("SingMark · 공개용 데모")
 window.vocal_status.setText("공개용 데모 · 직접 작성한 예시 가사와 합성 파형")
-window.saved_label.setText("●  데모 화면 · 사용자 데이터 미사용")
+
 window.only_pronunciation(True)
 window.free_button.setChecked(False)
 window.apply_theme(True)
 window.render_project()
 window.set_player_expanded(False)
+window.workspace.audio_visible(True)
+window.play_button.setEnabled(True)
 window.show()
-app.processEvents()
+window.saved_label.setText("●  데모 화면 · 사용자 데이터 미사용")
+for _ in range(6): app.processEvents()
 out = ROOT/"docs"/"assets"
 out.mkdir(parents=True,exist_ok=True)
 window.grab().save(str(out/"practice-dark.png"))
+window.apply_theme(False)
+for _ in range(6): app.processEvents()
+window.grab().save(str(out/"practice-light.png"))
+window.apply_theme(True)
 current.free_notes = [
     dict(kind="ellipse",color="#e07766",width=3,points=[[200,185],[440,247]]),
     dict(kind="arrow",color="#719dcc",width=3,points=[[690,145],[785,190]]),
@@ -59,7 +66,7 @@ current.free_notes = [
 ]
 window.free_button.setChecked(True)
 window.render_lyrics()
-app.processEvents()
+for _ in range(6): app.processEvents()
 window.grab().save(str(out/"free-notes-dark.png"))
 window.close()
 print("Public demo screenshots rendered")

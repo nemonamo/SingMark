@@ -10,9 +10,9 @@ class ProjectTests(unittest.TestCase):
         first,second = Segment("27",111850,270000),Segment("28",270000,280000)
         project = Project(segments=[first,second])
         project.set_segment_range(first.id,111850,116000,279520)
-        self.assertEqual((first.end,second.start,second.end),(116000,116000,280000))
-        project.set_segment_range(second.id,116500,280000,279520)
-        self.assertEqual((second.start,second.end),(116500,280000))
+        self.assertEqual((first.end,second.start,second.end),(116000,116000,126000))
+        project.set_segment_range(second.id,116500,126000,279520)
+        self.assertEqual((second.start,second.end),(116500,126000))
         with self.assertRaises(ValueError):
             project.set_segment_range(second.id,116500,281000,279520)
 
@@ -26,28 +26,44 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(end_fade_gain(100,200,1,100),1)
         self.assertAlmostEqual(end_fade_gain(150,200,1,100),0.5)
 
-    def test_end_boundary_updates_next_start_and_preserves_later_boundaries(self):
+    def test_end_boundary_shifts_all_later_phrases_and_preserves_lengths(self):
         first = Segment("1",0,10000)
         second = Segment("2",11000,20000,pronunciation="헬로",marks=[VocalMark("pronunciation",0,2,"head")])
         third = Segment("3",20000,30000)
         project = Project(segments=[first,second,third])
         project.set_segment_range(first.id,0,12500,30000)
-        self.assertEqual([(s.start,s.end) for s in project.segments],[(0,12500),(12500,20000),(20000,30000)])
+        self.assertEqual([(s.start,s.end) for s in project.segments],[(0,12500),(12500,21500),(21500,31500)])
         project.set_segment_range(first.id,0,8000,30000)
         self.assertEqual(second.start,8000)
+        self.assertEqual((second.end,third.start,third.end),(17000,17000,27000))
         self.assertEqual(second.pronunciation,"헬로")
         self.assertEqual(second.marks[0].kind,"head")
         self.assertEqual(Project.from_dict(project.to_dict()).segments[1].start,8000)
 
-    def test_invalid_shared_boundary_is_atomic(self):
+    def test_first_phrase_can_expand_to_40_seconds_beyond_later_placeholders(self):
+        first,second,third = Segment("1",0,10000),Segment("2",10000,20000),Segment("3",22000,30000)
+        project = Project(segments=[first,second,third])
+        project.set_segment_range(first.id,0,40000,45000)
+        self.assertEqual([(s.start,s.end) for s in project.segments],[(0,40000),(40000,50000),(52000,60000)])
+        project.set_segment_range(second.id,40000,42000,45000)
+        self.assertEqual([(s.start,s.end) for s in project.segments],[(0,40000),(40000,42000),(42000,50000)])
+
+    def test_invalid_shift_is_atomic(self):
         first,second = Segment("1",0,10000),Segment("2",10000,20000)
         project = Project(segments=[first,second])
-        for end in (19901,20000,21000):
-            with self.assertRaisesRegex(ValueError,"다음 구간"):
+        for end in (550,30001):
+            with self.assertRaises(ValueError):
                 project.set_segment_range(first.id,500,end,30000)
             self.assertEqual((first.start,first.end,second.start,second.end),(0,10000,10000,20000))
         project.set_segment_range(first.id,0,19900,30000)
-        self.assertEqual(second.end-second.start,100)
+        self.assertEqual(second.end-second.start,10000)
+
+    def test_shift_past_storage_limit_is_atomic(self):
+        first,second = Segment("1",0,10000),Segment("2",10000,7*24*3600*1000)
+        project = Project(segments=[first,second])
+        with self.assertRaises(ValueError):
+            project.set_segment_range(first.id,0,40000)
+        self.assertEqual((first.end,second.start,second.end),(10000,10000,7*24*3600*1000))
 
     def test_start_only_edit_does_not_join_gaps_and_last_end_is_editable(self):
         first,second = Segment("1",0,10000),Segment("2",11000,20000)

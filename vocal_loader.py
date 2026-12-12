@@ -4,6 +4,8 @@ from pathlib import Path
 import sys
 from PySide6.QtCore import QObject, QProcess, Signal
 from vocal_separation import cached_vocals, cached_mr
+from runtime_paths import worker_command
+from singmark.jobs import deadline
 
 
 class VocalLoader(QObject):
@@ -28,7 +30,7 @@ class VocalLoader(QObject):
     def load(self,source):
         self.cancel()
         try:
-            cached = cached_vocals(source,self.root)
+            cached = cached_vocals(source,self.root) if Path(source).stat().st_size <= 8*1024*1024 else None
         except OSError as error:
             self.status.emit(f"음원을 읽지 못했어요: {error}")
             return
@@ -80,13 +82,16 @@ class VocalLoader(QObject):
             if value == QProcess.ProcessError.FailedToStart:
                 finish(-1,QProcess.ExitStatus.CrashExit)
 
+        def expired():
+            if self.process is process:
+                self.cancel()
+                self.status.emit("분리 시간 초과 · 보컬 분석을 눌러 다시 시도하세요")
+        deadline(process,1800000,expired)
         process.readyReadStandardOutput.connect(read)
         process.readyReadStandardError.connect(lambda:process.readAllStandardError())
         process.finished.connect(finish)
         process.errorOccurred.connect(error)
-        executable = Path(sys.executable)
-        if executable.name.lower() == "pythonw.exe":
-            executable = executable.with_name("python.exe")
+        executable,arguments = worker_command("vocal_separation")
         self.busy.emit(True)
         self.status.emit("보컬 분석 시작 중… · 원곡 재생은 계속 가능해요")
-        process.start(str(executable),[str(Path(__file__).with_name("vocal_separation.py")),"--source",str(source),"--cache-dir",str(self.root.resolve())])
+        process.start(executable,arguments+["--source",str(source),"--cache-dir",str(self.root.resolve())])

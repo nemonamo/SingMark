@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
-import json
+from singmark.session import plan_edit
+from singmark.storage import read_sheet, write_sheet
 import math
 from pathlib import Path
 import re
@@ -66,7 +67,7 @@ def mark_symbol_color(kind: str, dark: bool = False) -> str:
     color = MARK_KINDS[kind][2].lstrip("#")
     rgb = [int(color[i:i+2],16)/255 for i in (0,2,4)]
     hue,lightness,saturation = colorsys.rgb_to_hls(*rgb)
-    rgb = colorsys.hls_to_rgb(hue,0.73 if dark else 0.36,max(0.65,saturation))
+    rgb = colorsys.hls_to_rgb(hue,0.78 if dark else 0.26,max(0.65,saturation))
     return "#"+"".join(f"{round(channel*255):02x}" for channel in rgb)
 
 
@@ -132,7 +133,7 @@ class VocalMark:
         if not isinstance(data, dict):
             raise ValueError("보컬 마킹 데이터가 올바르지 않습니다.")
         line, kind = data.get("line"), data.get("kind")
-        if line not in ("original", "pronunciation", "meaning") or kind not in MARK_KINDS:
+        if line not in ("original", "pronunciation", "meaning") or not isinstance(kind,str) or kind not in MARK_KINDS:
             raise ValueError("지원하지 않는 보컬 마킹입니다.")
         start, end = data.get("start"), data.get("end")
         if type(start) is not int or type(end) is not int or not 0 <= start <= end <= utf16_length(texts[line]):
@@ -235,34 +236,12 @@ class Project:
     def selected(self) -> Segment | None:
         return next((s for s in self.segments if s.id == self.selected_id), None)
 
-    def validate_segment_range(self, segment_id: str, start: int, end: int, duration: int = 0):
-        validate_range(start,end)
-        index = next((i for i,s in enumerate(self.segments) if s.id == segment_id),None)
-        if index is None:
-            raise ValueError("수정할 구간을 찾을 수 없습니다.")
-        segment = self.segments[index]
-        # Imported lyric times may still extend beyond the song. Validate only
-        # the boundary being changed; untouched placeholders must not block timing.
-        if duration and start != segment.start and start >= duration:
-            raise ValueError(f"시작 시간은 노래 끝({format_time(duration)})보다 앞이어야 합니다.")
-        if duration and end != segment.end and end > duration:
-            raise ValueError(f"끝 시간이 노래 길이({format_time(duration)})를 넘습니다.")
-        following = self.segments[index+1] if index+1 < len(self.segments) else None
-        if following is not None and end != segment.end:
-            try:
-                validate_range(end,following.end)
-            except ValueError as error:
-                raise ValueError(f'다음 구간 “{following.title}”의 시작도 함께 변경됩니다. '
-                                 f'다음 구간 끝({format_time(following.end)})보다 0.1초 이상 앞을 선택하세요.') from error
+    def validate_segment_range(self, segment_id: str, start: int, end: int, duration: int = 0) -> None:
+        plan_edit(self, segment_id, start, end, duration)
 
-    def set_segment_range(self, segment_id: str, start: int, end: int, duration: int = 0):
-        # Validate both intervals first so a rejected boundary never leaves a partial update.
-        self.validate_segment_range(segment_id,start,end,duration)
-        index = next(i for i,s in enumerate(self.segments) if s.id == segment_id)
-        segment = self.segments[index]
-        if end != segment.end and index+1 < len(self.segments):
-            self.segments[index+1].start = end
-        segment.start,segment.end = start,end
+    def set_segment_range(self, segment_id: str, start: int, end: int, duration: int = 0) -> None:
+        for row, bounds in plan_edit(self, segment_id, start, end, duration):
+            row.start, row.end = bounds
 
     def to_dict(self) -> dict:
         return {"version": 1, **asdict(self)}
@@ -275,13 +254,13 @@ class Project:
         if not isinstance(rows, list) or len(rows) > 2000:
             raise ValueError("구간 목록이 올바르지 않습니다. 최대 2,000개까지 지원합니다.")
         audio_path = data.get("audio_path", "")
-        if not isinstance(audio_path, str) or len(audio_path) > 32000:
+        if not isinstance(audio_path, str) or len(audio_path) > 32000 or "\x00" in audio_path:
             raise ValueError("오디오 경로가 올바르지 않습니다.")
         segments = [Segment.from_dict(s) for s in rows]
         if len({s.id for s in segments}) != len(segments):
             raise ValueError("중복된 구간 ID가 있습니다.")
         selected_id = data.get("selected_id")
-        if selected_id not in {s.id for s in segments}:
+        if not isinstance(selected_id, str) or selected_id not in {s.id for s in segments}:
             selected_id = None
         speed = data.get("speed", 1.0)
         if type(speed) not in (int, float) or speed not in (0.5, 0.65, 0.75, 0.85, 1.0, 1.1, 1.25):
@@ -300,21 +279,13 @@ class Project:
 
     @classmethod
     def load(cls, path: Path) -> Project:
-        if path.stat().st_size > 10 * 1024 * 1024:
-            raise ValueError("연습 파일은 10MB 이하만 지원합니다.")
-        project = cls.from_dict(json.loads(path.read_text(encoding="utf-8")))
+        project = cls.from_dict(read_sheet(path))
         if project.audio_path and not Path(project.audio_path).is_absolute():
             project.audio_path = str((path.parent / project.audio_path).resolve())
         return project
 
     def save(self, path: Path) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        temp = path.with_name(path.name + ".tmp")
-        try:
-            temp.write_text(json.dumps(self.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
-            temp.replace(path)
-        finally:
-            temp.unlink(missing_ok=True)
+        write_sheet(path,self.to_dict())
 
 
 def import_lyrics(text: str, start: int, length: int, duration: int = 0, offset: int = 0) -> list[Segment]:
@@ -345,6 +316,8 @@ def import_lyrics(text: str, start: int, length: int, duration: int = 0, offset:
         raise ValueError(f"{index+1}번째 소절에 {len(rows[index])}개 항목이 있습니다. 원어·발음·뜻의 세 항목이 필요해요.\n각 소절을 세 줄씩 입력하고 소절 사이를 빈 줄로 구분하세요.")
     if len(rows) + offset > 2000:
         raise ValueError("최대 2,000개 구간까지 지원합니다.")
+    if any(len(field) > 50000 for row in rows for field in row):
+        raise ValueError("한 줄에 50,000자까지 입력할 수 있습니다. 소절을 나눠 주세요.")
     # These are placeholders to be timed while listening, not final cue points.
     validate_range(start, start + length)
     validate_range(start, start + length * len(rows))

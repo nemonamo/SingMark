@@ -4,24 +4,31 @@
 
 # SingMark · 싱마크
 
-**음악을 듣고, 가사에 표시하고, 나만의 방식으로 연습하세요.**
+**어디서 숨을 쉬고, 어느 음을 끌어올릴지 가사 위에 남겨 보세요.**
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![PySide6](https://img.shields.io/badge/Desktop-PySide6-6DA55F)
-![Windows](https://img.shields.io/badge/Tested_on-Windows-647D69)
-![Local](https://img.shields.io/badge/Practice_data-Local_first-315C43)
+![PySide6](https://img.shields.io/badge/Desktop-PySide6-6452BD)
+![Windows](https://img.shields.io/badge/Tested_on-Windows-53498A)
+![Local](https://img.shields.io/badge/Practice_data-Local_first-433B65)
 
-[시작하기](#시작하기) · [사용 설명서](docs/USER_GUIDE.md) · [콘텐츠와 저작권](docs/CONTENT_POLICY.md)
+[시작하기](#시작하기) · [사용 설명서](docs/USER_GUIDE.md) · [구조와 검증](docs/ARCHITECTURE.md) · [Windows 빌드](docs/BUILD_WINDOWS.md) · [콘텐츠와 저작권](docs/CONTENT_POLICY.md)
 
 </div>
 
 ## 가사지에 적던 보컬 노트, 이제 재생 화면에서
 
-SingMark는 노래를 소절별로 들으면서 **발음·호흡·벤딩·강약을 기록하는 데스크톱 보컬 연습장**입니다. 종이 가사지 위에 숨표를 적고 동그라미를 치던 습관을, 구간 재생과 자유 필기가 가능한 화면으로 옮겼습니다.
+SingMark는 노래를 소절별로 듣고 **발음·호흡·벤딩·강약을 가사에 기록하는 데스크톱 보컬 연습장**입니다. 파형에서 어려운 구간을 잡고 보컬만 들으며 숨표를 찍어 보세요. 준비가 되면 **MR**로 전환하고 **F11**을 눌러 가사를 크게 띄운 채 따라 부를 수 있습니다.
 
 ![SingMark의 다크 모드 연습 화면](docs/assets/practice-dark.png)
 
 <sub>실제 앱에서 촬영한 데모입니다. 화면의 가사와 파형은 소개를 위해 만든 예시이며 실제 곡을 포함하지 않습니다.</sub>
+
+<details>
+<summary><strong>라이트 모드 화면 보기</strong></summary>
+
+![SingMark 라이트 모드](docs/assets/practice-light.png)
+
+</details>
 
 ## 연습에 필요한 것들을 한 화면에
 
@@ -30,7 +37,8 @@ SingMark는 노래를 소절별로 들으면서 **발음·호흡·벤딩·강약
 | **원어 · 발음 · 뜻** | 세 줄 가사를 붙여 넣고, 연습할 때는 발음만 크게 보세요. 앞뒤 소절도 함께 확인할 수 있어요. |
 | **보컬 마킹** | 숨표, 벤딩, 비브라토, 두성, 강약을 색깔 있는 기호로 가사에 표시하세요. |
 | **자유 노트** | 가사 위에 직접 그리고 글을 쓰세요. 우클릭한 채 지나가면 표시를 지울 수 있어요. |
-| **구간과 파형** | 파형을 보면서 시작·끝을 맞추고, 어려운 소절만 반복하세요. 일반 소절 클릭은 그 위치부터 계속 재생해요. |
+| **집중 모드** | F11로 편집 도구를 숨기고 가사를 크게 보세요. |
+| **구간과 파형** | 파형 위 보라색 구간의 양 끝을 드래그해 시간을 맞추세요. 소절을 클릭하면 그 위치부터 계속 재생해요. |
 | **시간 맞추기** | 재생 위치를 유지한 채 수정할 소절을 선택하세요. ‘현재’ 버튼으로 시간을 적용하고 Ctrl+Z로 되돌릴 수 있어요. |
 | **원곡 · 보컬 · MR** | 로컬 보컬 분리 후 보컬만 듣거나 반주로 연습하세요. 분리 품질은 곡에 따라 달라져요. |
 | **속도 · 다크 모드** | 속도를 낮춰 발음을 익히고 편한 화면으로 연습하세요. |

@@ -5,6 +5,7 @@ import shutil
 import sys
 
 from PySide6.QtCore import QObject, QProcess, Signal
+from singmark.jobs import deadline
 
 
 class PeakEnvelope:
@@ -79,6 +80,11 @@ class WaveformLoader(QObject):
                 self.status.emit("파형 분석기를 실행하지 못했어요")
                 process.deleteLater()
 
+        def expired():
+            if self.process is process:
+                self.cancel()
+                self.status.emit("파형 분석 시간 초과 · 파일을 다시 선택하세요")
+        deadline(process,120000,expired)
         process.readyReadStandardOutput.connect(read)
         process.readyReadStandardError.connect(lambda:process.readAllStandardError())
         process.finished.connect(finish)

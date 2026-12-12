@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt, Signal, QTimer
 from PySide6.QtGui import QColor, QFont, QTextCharFormat, QTextCursor, QTextOption
 from PySide6.QtWidgets import QTextEdit
 from practice import MARK_KINDS, utf16_length, utf16_slice, mark_symbol_color
-from themes import theme_color
+from singmark.design import colors
 
 
 class MarkedLyricLine(QTextEdit):
@@ -50,12 +50,14 @@ class MarkedLyricLine(QTextEdit):
 
     def update_style(self):
         enabled = not self.isReadOnly()
-        background = ("#25342a" if self.dark else "#fffdf4") if enabled else "transparent"
-        self.setStyleSheet("QTextEdit { background:"+background+"; border:"+("1px solid #79956b" if enabled else "0")+"; border-radius:6px; padding:0; selection-background-color:"+("#476344" if self.dark else "#b8d895")+"; }")
+        c = colors(self.dark)
+        background = c.inset if enabled else "transparent"
+        edge = c.edge if enabled else "transparent"
+        self.setStyleSheet(f"QTextEdit {{ background:{background};border:1px solid {edge};padding:0;selection-background-color:{c.accent};selection-color:{c.on_accent}; }} QTextEdit:focus {{border-color:{c.focus};}}")
 
     def set_theme(self,dark):
         self.dark = dark
-        self.color = theme_color(self.light_color,dark)
+        self.color = colors(dark).ink if self.key=="pronunciation" else colors(dark).muted
         self.update_style()
         if not self.isReadOnly():
             self.blockSignals(True)
@@ -103,7 +105,7 @@ class MarkedLyricLine(QTextEdit):
 
     def set_content(self,text,marks,identity=None):
         active = [m for m in marks if m.line == self.key]
-        signature = (identity,text,tuple((m.start,m.end,m.kind,m.note) for m in active),self.color)
+        signature = (identity,text,tuple((m.start,m.end,m.kind,m.note) for m in active),self.color,self.pixel_size)
         if not self.isReadOnly():
             self.blockSignals(True)
             if self._signature is None or self._signature[0] != identity or self.toPlainText() != text:

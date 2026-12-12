@@ -1,0 +1,1 @@
+"""SingMark desktop studio."""

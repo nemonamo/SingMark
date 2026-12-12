@@ -57,7 +57,7 @@ class AppTests(unittest.TestCase):
         self.window.set_range(1000,9000)
         self.assertEqual(len(self.window.time_undo),count)
         with self.assertRaises(ValueError):
-            self.window.set_range(1000,25000)
+            self.window.set_range(1000,31000)
         self.assertEqual(len(self.window.time_undo),count)
         self.window.save_session()
         self.assertEqual(Project.load(self.window.autosave_path).segments[1].start,9000)
@@ -101,7 +101,7 @@ class AppTests(unittest.TestCase):
         self.assertFalse(self.window.timing_button.isChecked())
         self.assertTrue(self.window._follow_playback)
         self.assertEqual(self.window.project.selected_id,second.id)
-        self.assertEqual((self.window.range_start,self.window.range_end),(8000,20000))
+        self.assertEqual((self.window.range_start,self.window.range_end),(8000,18000))
 
     def test_current_start_can_pass_old_end_when_following_has_room(self):
         first,second = Segment("1",0,10000),Segment("2",10000,30000)
@@ -357,7 +357,7 @@ class AppTests(unittest.TestCase):
         self.assertIn("시작 적용됨",self.window.range_feedback.text())
         with patch.object(self.window.player,"position",return_value=110000):
             QTest.mouseClick(self.window.mark_end_button,Qt.MouseButton.LeftButton)
-        self.assertEqual(second.end,280000)
+        self.assertEqual(second.end,126123)
         self.assertIn("0.1초",self.window.range_feedback.text())
         self.window.save_session()
         self.assertEqual(Project.load(self.window.autosave_path).segments[1].start,116800)
@@ -426,10 +426,10 @@ class AppTests(unittest.TestCase):
         self.assertEqual(Project.load(self.window.autosave_path).segments[1].start,8250)
         with patch.object(self.window.player,"position",return_value=21000):
             self.window.mark_end()
-        self.assertEqual((self.window.range_end,first.end,second.start),(8250,8250,8250))
+        self.assertEqual((self.window.range_end,first.end,second.start,second.end),(21000,21000,21000,31000))
         self.assertIn("다음 구간",self.window.statusBar().currentMessage())
 
-    def test_edit_dialog_blocks_invalid_boundary_without_losing_lyrics(self):
+    def test_edit_dialog_accepts_end_past_next_phrase_without_losing_lyrics(self):
         first,second = Segment("1",0,10000),Segment("2",10000,20000)
         self.window.project.segments = [first,second]
         self.window.select_segment(first.id)
@@ -438,13 +438,31 @@ class AppTests(unittest.TestCase):
         dialog.editors["pronunciation"].setPlainText("수정한 발음")
         dialog.end_edit.setText("21")
         dialog.commit()
-        self.assertIsNone(dialog.result_segment)
-        self.assertIn("다음 구간",dialog.error.text())
+        self.assertIsNotNone(dialog.result_segment)
+        self.assertEqual(dialog.result_segment.end,21000)
         self.assertEqual(dialog.editors["pronunciation"].toPlainText(),"수정한 발음")
         dialog.end_edit.setText("12")
         dialog.commit()
         self.assertEqual(dialog.result_segment.end,12000)
         dialog.deleteLater()
+
+    def test_40_second_current_end_shifts_all_phrases_and_undo_restores_them(self):
+        segments = [Segment(str(i),i*10000,(i+1)*10000,pronunciation=f"가사 {i}") for i in range(3)]
+        self.window.project.segments = segments
+        self.window.select_segment(segments[0].id)
+        self.window.duration = 90000
+        original = [(s.start,s.end) for s in segments]
+        with patch.object(self.window.player,"position",return_value=40000):
+            QTest.mouseClick(self.window.mark_end_button,Qt.MouseButton.LeftButton)
+        moved = [(0,40000),(40000,50000),(50000,60000)]
+        self.assertEqual([(s.start,s.end) for s in segments],moved)
+        self.assertFalse(self.window.timing_button.isChecked())
+        self.window.undo_time_or_notes()
+        self.assertEqual([(s.start,s.end) for s in segments],original)
+        self.window.undo_time_or_notes(True)
+        self.assertEqual([(s.start,s.end) for s in segments],moved)
+        self.window.save_session()
+        self.assertEqual([(s.start,s.end) for s in Project.load(self.window.autosave_path).segments],moved)
 
     def test_main_stage_marking_and_deletion_without_editor_dialog(self):
         segment = Segment("메인",0,10000,"Sing with me","싱 위드 미","나와 함께 노래해")

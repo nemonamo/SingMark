@@ -1,6 +1,7 @@
 """A fixed-coordinate lyric sheet for pen strokes, shapes and movable text."""
 from copy import deepcopy
 import math
+from singmark.design import colors
 from PySide6.QtCore import Qt, Signal, QPointF, QRectF
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPainterPathStroker, QPen, QFontMetricsF, QTextDocument
 from PySide6.QtWidgets import QWidget, QInputDialog
@@ -41,7 +42,7 @@ class FreeNotes(QWidget):
         return min(self.width()/self.WIDTH,self.height()/self.HEIGHT)
 
     def page_offset(self):
-        return QPointF((self.width()-self.WIDTH*self.scale_factor())/2,0)
+        return QPointF((self.width()-self.WIDTH*self.scale_factor())/2,(self.height()-self.HEIGHT*self.scale_factor())/2)
 
     def page_point(self,position):
         scale = self.scale_factor()
@@ -69,7 +70,7 @@ class FreeNotes(QWidget):
                 font.setPixelSize(size)
                 font.setBold(key == "pronunciation")
                 document.setDefaultFont(font)
-                color = ("#d8efcb" if dark else "#31583b") if key == "pronunciation" else ("#839888" if dark else "#939f8b")
+                color = colors(dark).ink if key == "pronunciation" else colors(dark).muted
                 document.setDefaultStyleSheet(f"body {{ color:{color}; }}")
                 document.setHtml(f'<div align="center" style="color:{color};">{marked_html(lyrics[key],marks,key,dark)}</div>')
                 document.setTextWidth(930)
@@ -301,10 +302,11 @@ class FreeNotes(QWidget):
     def paintEvent(self,event):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.fillRect(self.rect(),QColor("#19251e" if self.dark else "#fffdf5"))
+        c = colors(self.dark)
+        p.fillRect(self.rect(),QColor(c.surface))
         p.translate(self.page_offset())
         p.scale(self.scale_factor(),self.scale_factor())
-        p.setPen(QPen(QColor("#293b30" if self.dark else "#e8e7da"),1))
+        p.setPen(QPen(QColor(c.edge),1))
         for y in range(90,440,60):
             p.drawLine(20,y,980,y)
 
@@ -313,7 +315,7 @@ class FreeNotes(QWidget):
             font.setPixelSize(size)
             font.setBold(bold)
             p.setFont(font)
-            p.setPen(QColor(("#839888" if self.dark else "#939f8b") if muted else ("#d8efcb" if self.dark else "#31583b")))
+            p.setPen(QColor(c.muted if muted else c.ink))
             p.drawText(QRectF(35,y,930,90),Qt.AlignmentFlag.AlignCenter|Qt.TextFlag.TextWordWrap,value)
         text(self.previous,0,20,True)
         for key,y in (("original",95),("pronunciation",175),("meaning",260)):

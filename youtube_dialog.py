@@ -7,6 +7,8 @@ from PySide6.QtCore import QProcess, Signal, Qt
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QLineEdit, QProgressBar, QPushButton, QVBoxLayout
 
 from youtube_audio import normalize_youtube_url
+from runtime_paths import worker_command
+from singmark.jobs import deadline
 
 
 class YouTubeDialog(QDialog):
@@ -80,15 +82,18 @@ class YouTubeDialog(QDialog):
         self.status.setText("유튜브 연결 중…")
         process = QProcess(self)
         self.process = process
+        def expired():
+            if self.process is process and not self.cancelled:
+                self.pending_error = "불러오기 시간 초과 · 네트워크를 확인하고 다시 시도하세요."
+                process.kill()
+        deadline(process,300000,expired)
         process.readyReadStandardOutput.connect(self.read_output)
         process.readyReadStandardError.connect(lambda: process.readAllStandardError())
         process.finished.connect(self.download_finished)
         process.errorOccurred.connect(self.process_error)
         process.started.connect(lambda: process.kill() if self.cancelled else None)
-        executable = Path(sys.executable)
-        if executable.name.lower() == "pythonw.exe":
-            executable = executable.with_name("python.exe")
-        process.start(str(executable),[str(Path(__file__).with_name("youtube_audio.py")),"--url",self.request_url,"--cache-dir",str(self.cache_dir.resolve())])
+        executable,arguments = worker_command("youtube_audio")
+        process.start(executable,arguments+["--url",self.request_url,"--cache-dir",str(self.cache_dir.resolve())])
 
     def read_output(self):
         if self.process is None:
