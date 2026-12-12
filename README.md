@@ -19,9 +19,27 @@
 
 SingMark는 노래를 소절별로 듣고 **발음·호흡·벤딩·강약을 가사에 기록하는 데스크톱 보컬 연습장**입니다. 파형에서 어려운 구간을 잡고 보컬만 들으며 숨표를 찍어 보세요. 준비가 되면 **MR**로 전환하고 **F11**을 눌러 가사를 크게 띄운 채 따라 부를 수 있습니다.
 
+## 25초로 보는 SingMark
+
+[![발음만 표시하고 숨표를 찍은 뒤 자유 노트에서 단어를 강조하고 파형을 조절해 반복하는 시연](docs/assets/SingMark.gif)](https://raw.githubusercontent.com/nemonamo/SingMark/codex/initial-release/docs/assets/SingMark.mp4)
+
+[원본 크기로 보기 · MP4](https://raw.githubusercontent.com/nemonamo/SingMark/codex/initial-release/docs/assets/SingMark.mp4) · [한국어 자막 · VTT](https://raw.githubusercontent.com/nemonamo/SingMark/codex/initial-release/docs/assets/SingMark.ko.vtt)
+
+| 시간 | 연습 흐름 |
+| --- | --- |
+| 00:00 | 발음만 크게 띄우고 숨을 쉴 자리에 기호를 찍습니다. |
+| 00:06 | 자유 노트에서 강조할 단어에 동그라미를 그립니다. |
+| 00:11 | 파형의 끝점을 옮겨 연습할 소절의 길이를 맞춥니다. |
+| 00:15 | 구간 반복을 켜고 재생한 뒤 F11로 가사를 크게 띄웁니다. |
+
+<sub>실제 앱을 녹화한 무음 영상입니다. 직접 쓴 예시 가사와 합성 음원을 사용했습니다. 영상에는 영문 자막이 들어 있습니다.</sub>
+
+<details>
+<summary><strong>다크 모드 화면 보기</strong></summary>
+
 ![SingMark의 다크 모드 연습 화면](docs/assets/practice-dark.png)
 
-<sub>실제 앱에서 촬영한 데모입니다. 화면의 가사와 파형은 소개를 위해 만든 예시이며 실제 곡을 포함하지 않습니다.</sub>
+</details>
 
 <details>
 <summary><strong>라이트 모드 화면 보기</strong></summary>
