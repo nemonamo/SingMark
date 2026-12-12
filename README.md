@@ -21,9 +21,9 @@ SingMark는 노래를 소절별로 듣고 **발음·호흡·벤딩·강약을 �
 
 ## 25초로 보는 SingMark
 
-[![발음만 표시하고 숨표를 찍은 뒤 자유 노트에서 단어를 강조하고 파형을 조절해 반복하는 시연](docs/assets/SingMark.gif?ko=1)](https://raw.githubusercontent.com/nemonamo/SingMark/codex/initial-release/docs/assets/SingMark.mp4?ko=1)
+[![발음만 표시하고 숨표를 찍은 뒤 자유 노트에서 단어를 강조하고 파형을 조절해 반복하는 시연](https://raw.githubusercontent.com/nemonamo/SingMark/c53a7261804284a76b62d7e2339a3dddf39a9e82/docs/assets/SingMark.gif)](https://raw.githubusercontent.com/nemonamo/SingMark/c53a7261804284a76b62d7e2339a3dddf39a9e82/docs/assets/SingMark.mp4)
 
-[한글 자막으로 시연 영상 보기 · MP4 · 1440×900](https://raw.githubusercontent.com/nemonamo/SingMark/codex/initial-release/docs/assets/SingMark.mp4?ko=1)
+[한글 자막으로 시연 영상 보기 · MP4 · 1440×900](https://raw.githubusercontent.com/nemonamo/SingMark/c53a7261804284a76b62d7e2339a3dddf39a9e82/docs/assets/SingMark.mp4)
 
 | 시간 | 연습 흐름 |
 | --- | --- |
